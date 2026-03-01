@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ThyraPatch — Smart Thyroid Care</title>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+/* ── RESET & ROOT ─────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --dark:  #08111f;
+  --navy:  #0d2044;
+  --teal:  #0bc4a4;
+  --blue:  #1a8fe3;
+  --amber: #f4a22d;
+  --light: #f0f7ff;
+  --white: #ffffff;
+  --muted: #6b8299;
+  --border:#dce5f0;
+  --ok:    #22c55e;
+  --warn:  #f59e0b;
+  --danger:#ef4444;
+  --r:     16px;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--light);color:var(--navy);min-height:100vh}
+a{text-decoration:none;color:inherit}
+button{cursor:pointer;border:none;font-family:inherit}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px}
+
+/* ── NAVBAR ───────────────────────────────────── */
+.navbar{
+  position:fixed;top:0;left:0;right:0;z-index:999;
+  background:rgba(8,17,31,.92);backdrop-filter:blur(14px);
+  border-bottom:1px solid rgba(255,255,255,.07);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 32px;height:64px;
+}
+.nav-brand{display:flex;align-items:center;gap:10px;cursor:pointer}
+.nav-logo{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;color:#fff;font-size:.9rem;
+}
+.nav-brand-text{font-size:1.15rem;font-weight:800;color:#fff;letter-spacing:-.4px}
+.nav-brand-text span{color:var(--teal)}
+.nav-links{display:flex;gap:4px}
+.nav-link{
+  padding:8px 16px;border-radius:9px;font-size:.85rem;font-weight:600;
+  color:rgba(255,255,255,.55);transition:all .2s;cursor:pointer;
+}
+.nav-link:hover{color:#fff;background:rgba(255,255,255,.08)}
+.nav-link.active{color:#fff;background:rgba(11,196,164,.18)}
+.nav-pill{
+  display:flex;align-items:center;gap:7px;
+  background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);
+  border-radius:20px;padding:6px 14px;
+  font-size:.75rem;font-weight:700;color:#4ade80;
+}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+
+/* ── PAGE SYSTEM ──────────────────────────────── */
+.page{display:none;min-height:100vh;padding-top:64px}
+.page.active{display:block}
+
+/* ── HOME PAGE ────────────────────────────────── */
+.hero{
+  min-height:calc(100vh - 64px);
+  background:linear-gradient(160deg,var(--dark) 0%,#0a2240 50%,#0d2b1e 100%);
+  display:flex;align-items:center;justify-content:center;
+  padding:60px 40px;gap:60px;flex-wrap:wrap;position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 70% 50%,rgba(11,196,164,.08) 0%,transparent 70%);
+}
+.hero-text{flex:1;min-width:300px;max-width:560px;position:relative;z-index:2}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(11,196,164,.12);border:1px solid rgba(11,196,164,.3);
+  border-radius:20px;padding:6px 14px;
+  font-size:.75rem;font-weight:700;color:var(--teal);
+  margin-bottom:22px;letter-spacing:.5px;text-transform:uppercase;
+}
+.hero h1{
+  font-size:clamp(2.2rem,5vw,3.4rem);font-weight:900;
+  color:#fff;line-height:1.1;margin-bottom:18px;letter-spacing:-.5px;
+}
+.hero h1 em{color:var(--teal);font-style:normal}
+.hero-sub{font-size:1.05rem;color:rgba(255,255,255,.6);line-height:1.7;margin-bottom:32px}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn-primary{
+  padding:14px 28px;border-radius:12px;font-size:.9rem;font-weight:700;
+  background:linear-gradient(135deg,var(--teal),var(--blue));color:#fff;
+  transition:transform .2s,box-shadow .2s;
+  box-shadow:0 4px 20px rgba(11,196,164,.3);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(11,196,164,.4)}
+.btn-secondary{
+  padding:14px 28px;border-radius:12px;font-size:.9rem;font-weight:700;
+  background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.15);
+  transition:all .2s;
+}
+.btn-secondary:hover{background:rgba(255,255,255,.14)}
+.hero-visual{
+  flex:1;min-width:280px;max-width:460px;display:flex;
+  align-items:center;justify-content:center;position:relative;z-index:2;
+}
+.hero-patch-wrap{position:relative;display:flex;align-items:center;justify-content:center}
+.hero-glow{
+  position:absolute;width:260px;height:260px;border-radius:50%;
+  background:radial-gradient(circle,rgba(11,196,164,.25),transparent 70%);
+  animation:glow-pulse 3s ease-in-out infinite;
+}
+@keyframes glow-pulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+.hero-patch{
+  width:220px;height:140px;
+  background:linear-gradient(135deg,#e8f4fd,#d0eaf8);
+  border:2px solid rgba(26,143,227,.4);border-radius:24px;
+  display:flex;align-items:center;justify-content:center;
+  position:relative;box-shadow:0 20px 60px rgba(0,0,0,.4);
+  animation:float 4s ease-in-out infinite;
+}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(2deg)}}
+.patch-chip{
+  width:110px;height:70px;
+  background:linear-gradient(135deg,#0d2b45,#1a4a72);
+  border-radius:12px;display:grid;
+  grid-template-columns:repeat(5,1fr);gap:5px;padding:10px;
+  box-shadow:0 4px 20px rgba(0,0,0,.5);
+}
+.needle-pin{
+  background:linear-gradient(180deg,#a8d8f8,#1a8fe3);
+  border-radius:2px 2px 4px 4px;
+  animation:needle-glow 2s ease-in-out infinite alternate;
+}
+@keyframes needle-glow{from{opacity:.4}to{opacity:1}}
+.patch-signal-badge{
+  position:absolute;top:-12px;right:-12px;
+  width:28px;height:28px;border-radius:50%;
+  background:var(--ok);border:3px solid var(--dark);
+  display:flex;align-items:center;justify-content:center;
+  font-size:.65rem;animation:pulse 2s infinite;
+}
+.hero-stats{
+  display:flex;gap:24px;margin-top:36px;flex-wrap:wrap;
+}
+.hero-stat{text-align:center}
+.hero-stat .n{font-size:1.8rem;font-weight:900;color:var(--teal)}
+.hero-stat .l{font-size:.72rem;color:rgba(255,255,255,.5);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+
+/* HOME SECTIONS */
+.section{padding:80px 40px;max-width:1100px;margin:0 auto}
+.section-label{
+  display:inline-block;font-size:.72rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:1px;color:var(--teal);
+  margin-bottom:12px;
+}
+.section h2{font-size:2rem;font-weight:800;color:var(--navy);margin-bottom:16px;letter-spacing:-.4px}
+.section-sub{font-size:1rem;color:var(--muted);line-height:1.7;max-width:560px}
+.section-divider{width:48px;height:4px;background:linear-gradient(90deg,var(--teal),var(--blue));border-radius:99px;margin:16px 0 32px}
+
+/* Problem cards */
+.problem-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:36px}
+.problem-card{
+  background:#fff;border:1px solid var(--border);border-radius:var(--r);
+  padding:24px;transition:transform .2s,box-shadow .2s;
+}
+.problem-card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,.08)}
+.problem-icon{font-size:2rem;margin-bottom:12px}
+.problem-card h4{font-size:.9rem;font-weight:700;color:var(--navy);margin-bottom:6px}
+.problem-card p{font-size:.8rem;color:var(--muted);line-height:1.6}
+
+/* How it works */
+.hiw-bg{background:linear-gradient(135deg,var(--dark),#0a2240);padding:80px 40px}
+.hiw-inner{max-width:1100px;margin:0 auto}
+.hiw-inner .section-label,.hiw-inner h2{color:#fff}
+.hiw-inner .section-sub{color:rgba(255,255,255,.5)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;margin-top:40px}
+.step{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  border-radius:var(--r);padding:28px;position:relative;
+}
+.step-num{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--teal),var(--blue));
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:.85rem;color:#fff;margin-bottom:16px;
+}
+.step h4{font-size:.95rem;font-weight:700;color:#fff;margin-bottom:8px}
+.step p{font-size:.8rem;color:rgba(255,255,255,.5);line-height:1.6}
+.step-connector{position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.2);font-size:1.2rem;z-index:2}
+
+/* Benefits */
+.benefits{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:36px}
+.benefit{text-align:center;padding:24px 16px}
+.benefit-icon{
+  width:56px;height:56px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(11,196,164,.15),rgba(26,143,227,.15));
+  border:1px solid rgba(11,196,164,.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;margin:0 auto 14px;
+}
+.benefit h4{font-size:.88rem;font-weight:700;color:var(--navy);margin-bottom:6px}
+.benefit p{font-size:.78rem;color:var(--muted);line-height:1.6}
+
+/* ── DASHBOARD PAGE ───────────────────────────── */
+#page-dashboard{background:var(--light)}
+.dash-hero{
+  background:linear-gradient(135deg,var(--navy),#0a2a50);
+  padding:36px 40px;
+}
+.dash-hero-inner{
+  max-width:1100px;margin:0 auto;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;
+}
+.dash-hello h2{font-size:1.6rem;font-weight:800;color:#fff}
+.dash-hello p{font-size:.85rem;color:rgba(255,255,255,.5);margin-top:4px}
+.connected-badge{
+  display:flex;align-items:center;gap:8px;
+  background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);
+  border-radius:12px;padding:10px 18px;
+  font-size:.8rem;font-weight:700;color:#4ade80;
+}
+.status-card{
+  max-width:1100px;margin:28px auto;padding:0 40px;
+}
+.status-inner{
+  background:#fff;border-radius:var(--r);padding:24px 28px;
+  border:1px solid var(--border);
+  display:flex;align-items:center;gap:20px;
+  box-shadow:0 4px 20px rgba(0,0,0,.05);
+}
+.status-emoji-big{font-size:3rem}
+.status-inner h3{font-size:1.15rem;font-weight:800;color:var(--navy);margin-bottom:4px}
+.status-inner p{font-size:.85rem;color:var(--muted);line-height:1.6;max-width:520px}
+.status-tag{
+  margin-left:auto;flex-shrink:0;
+  padding:8px 16px;border-radius:10px;
+  font-size:.8rem;font-weight:700;
+  background:linear-gradient(135deg,rgba(11,196,164,.15),rgba(26,143,227,.1));
+  color:var(--teal);border:1px solid rgba(11,196,164,.25);text-align:center;
+}
+.status-tag .pct{font-size:1.4rem;font-weight:900;display:block}
+
+/* readings */
+.dash-section{max-width:1100px;margin:0 auto;padding:0 40px 28px}
+.dash-section-title{font-size:1rem;font-weight:700;color:var(--navy);margin-bottom:16px}
+.readings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.reading-card{
+  background:#fff;border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;transition:transform .2s,box-shadow .2s;
+}
+.reading-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.07)}
+.reading-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.reading-icon-wrap{
+  width:40px;height:40px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;font-size:1.2rem;flex-shrink:0;
+}
+.ico-yellow{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.2)}
+.ico-orange{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2)}
+.ico-green{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2)}
+.ico-blue{background:rgba(26,143,227,.1);border:1px solid rgba(26,143,227,.2)}
+.reading-top h4{font-size:.82rem;font-weight:700;color:var(--navy)}
+.reading-top span{font-size:.68rem;color:var(--muted)}
+.reading-big{font-size:2rem;font-weight:900;color:var(--navy);line-height:1}
+.reading-unit{font-size:.72rem;color:var(--muted);font-weight:500;margin-left:2px}
+.reading-status{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:.72rem;font-weight:700;padding:3px 10px;border-radius:20px;margin:8px 0;
+}
+.rs-ok   {background:#dcfce7;color:#15803d}
+.rs-warn {background:#fef3c7;color:#92400e}
+.rs-high {background:#fee2e2;color:#b91c1c}
+
+/* simple spectrum bar */
+.spectrum{margin-top:10px}
+.spectrum-labels{display:flex;justify-content:space-between;font-size:.62rem;color:var(--muted);margin-bottom:5px}
+.spectrum-track{
+  height:8px;border-radius:99px;
+  background:linear-gradient(90deg,var(--ok) 0%,var(--warn) 50%,var(--danger) 100%);
+  position:relative;
+}
+.spectrum-marker{
+  position:absolute;top:-3px;width:14px;height:14px;
+  background:#fff;border:2px solid var(--navy);border-radius:50%;
+  transform:translateX(-50%);transition:left .6s ease;
+}
+.reading-explain{font-size:.75rem;color:var(--muted);line-height:1.5;margin-top:10px;border-top:1px solid var(--border);padding-top:10px}
+
+/* patch card */
+.patch-status-big{
+  background:#fff;border:1px solid var(--border);border-radius:var(--r);
+  padding:24px 28px;
+  display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;
+  box-shadow:0 4px 20px rgba(0,0,0,.05);
+}
+@media(max-width:700px){.patch-status-big{grid-template-columns:1fr}}
+.psc-item h5{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.psc-val{font-size:1.6rem;font-weight:900;color:var(--navy);margin-bottom:4px}
+.psc-sub{font-size:.75rem;color:var(--muted)}
+.prog{height:10px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:10px}
+.prog-fill{height:100%;border-radius:99px;transition:width .8s ease}
+.pf-green {background:linear-gradient(90deg,var(--ok),#4ade80)}
+.pf-yellow{background:linear-gradient(90deg,var(--warn),#fbbf24)}
+.pf-red   {background:linear-gradient(90deg,var(--danger),#f87171)}
+.replace-alert{
+  margin-top:16px;padding:12px 16px;border-radius:10px;
+  background:#fff7ed;border:1.5px solid #fed7aa;
+  font-size:.8rem;color:#9a3412;font-weight:600;
+  display:flex;align-items:center;gap:8px;
+}
+
+/* activity timeline */
+.timeline{display:flex;flex-direction:column;gap:0}
+.tl-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.tl-item:last-child{border-bottom:none}
+.tl-dot-col{display:flex;flex-direction:column;align-items:center;gap:0;padding-top:4px}
+.tl-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.tl-line{width:2px;flex:1;background:var(--border);margin-top:4px}
+.tl-content h5{font-size:.83rem;font-weight:700;color:var(--navy);margin-bottom:3px}
+.tl-content p{font-size:.77rem;color:var(--muted);line-height:1.5}
+.tl-time{margin-left:auto;font-size:.7rem;color:var(--muted);white-space:nowrap;padding-top:2px}
+.tl-ok   {background:var(--ok)}
+.tl-warn {background:var(--warn)}
+.tl-info {background:var(--blue)}
+.tl-auto {background:var(--teal)}
+
+/* trend chart card */
+.chart-wrap{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:24px;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+.chart-legend{display:flex;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:.75rem;font-weight:600;color:var(--muted)}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px}
+.chart-header h4{font-size:.95rem;font-weight:700;color:var(--navy)}
+.chart-header p{font-size:.75rem;color:var(--muted);margin-top:2px}
+
+/* ── PATCH PAGE ───────────────────────────────── */
+#page-patch{background:linear-gradient(160deg,var(--dark),#0a2240 60%,#0d2b1e)}
+.patch-page-inner{max-width:1100px;margin:0 auto;padding:60px 40px}
+.patch-page-inner h2{font-size:2.2rem;font-weight:900;color:#fff;margin-bottom:8px;letter-spacing:-.4px}
+.patch-page-inner .sub{font-size:1rem;color:rgba(255,255,255,.5);margin-bottom:40px}
+.patch-layout{display:grid;grid-template-columns:1fr 380px;gap:40px;align-items:start}
+@media(max-width:900px){.patch-layout{grid-template-columns:1fr}}
+#patch-canvas{
+  width:100%;height:480px;border-radius:var(--r);
+  border:1px solid rgba(255,255,255,.08);cursor:grab;
+  background:transparent;
+}
+#patch-canvas:active{cursor:grabbing}
+.canvas-hint{text-align:center;font-size:.75rem;color:rgba(255,255,255,.3);margin-top:10px}
+.patch-info-panel{display:flex;flex-direction:column;gap:14px}
+.patch-info-card{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:18px;
+}
+.pic-header{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.pic-icon{
+  width:32px;height:32px;border-radius:8px;
+  background:linear-gradient(135deg,rgba(11,196,164,.25),rgba(26,143,227,.25));
+  display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0;
+}
+.pic-header h4{font-size:.88rem;font-weight:700;color:#fff}
+.patch-info-card p{font-size:.78rem;color:rgba(255,255,255,.5);line-height:1.6}
+.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.spec-item{background:rgba(255,255,255,.04);border-radius:8px;padding:10px 12px}
+.spec-item .sk{font-size:.65rem;color:rgba(255,255,255,.35);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.spec-item .sv{font-size:.82rem;color:#fff;font-weight:700;margin-top:2px}
+
+/* ── TEAM PAGE ────────────────────────────────── */
+#page-team{background:var(--light)}
+.team-hero{
+  background:linear-gradient(135deg,var(--dark),#0a2240);
+  padding:80px 40px;text-align:center;
+}
+.team-hero h1{font-size:2.4rem;font-weight:900;color:#fff;margin-bottom:12px;letter-spacing:-.4px}
+.team-hero p{font-size:1rem;color:rgba(255,255,255,.5);max-width:520px;margin:0 auto;line-height:1.7}
+.team-school{
+  display:inline-flex;align-items:center;gap:8px;margin-top:20px;
+  background:rgba(11,196,164,.12);border:1px solid rgba(11,196,164,.25);
+  border-radius:20px;padding:8px 18px;font-size:.8rem;font-weight:700;color:var(--teal);
+}
+.team-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:22px;max-width:1000px;margin:60px auto;padding:0 40px;
+}
+.team-card{
+  background:#fff;border:1px solid var(--border);border-radius:var(--r);
+  overflow:hidden;transition:transform .25s,box-shadow .25s;
+}
+.team-card:hover{transform:translateY(-6px);box-shadow:0 20px 50px rgba(0,0,0,.12)}
+.tc-top{
+  height:140px;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;
+}
+.tc-avatar{
+  width:90px;height:90px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:2rem;font-weight:900;color:#fff;
+  border:4px solid rgba(255,255,255,.25);
+  position:relative;z-index:2;
+  box-shadow:0 8px 24px rgba(0,0,0,.25);
+}
+.tc-body{padding:20px}
+.tc-body h3{font-size:1.05rem;font-weight:800;color:var(--navy);margin-bottom:3px}
+.tc-role{font-size:.75rem;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.tc-desc{font-size:.78rem;color:var(--muted);line-height:1.6}
+.tc-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.tc-tag{
+  padding:3px 10px;border-radius:20px;font-size:.67rem;font-weight:700;
+  background:var(--light);color:var(--navy);border:1px solid var(--border);
+}
+
+/* about bottom section */
+.about-section{
+  max-width:900px;margin:0 auto 60px;padding:0 40px;
+  background:#fff;border-radius:var(--r);
+  border:1px solid var(--border);padding:40px;
+  box-shadow:0 4px 20px rgba(0,0,0,.05);
+}
+.about-section h2{font-size:1.5rem;font-weight:800;color:var(--navy);margin-bottom:16px}
+.about-section p{font-size:.88rem;color:var(--muted);line-height:1.8;margin-bottom:14px}
+.about-section p:last-child{margin-bottom:0}
+
+/* ── FOOTER ───────────────────────────────────── */
+footer{
+  background:var(--dark);padding:32px 40px;
+  text-align:center;font-size:.78rem;color:rgba(255,255,255,.3);
+}
+footer span{color:var(--teal);font-weight:600}
+
+/* ── RESPONSIVE ───────────────────────────────── */
+@media(max-width:768px){
+  .navbar{padding:0 16px}
+  .nav-links{display:none}
+  .hero,.hiw-bg,.section,.dash-section,.patch-page-inner,.team-grid{padding-left:20px;padding-right:20px}
+  .status-inner{flex-direction:column}
+  .status-tag{margin-left:0}
+}
+  </style>
+</head>
+<body>
+
+<!-- ═══ NAVBAR ══════════════════════════════════ -->
+<nav class="navbar">
+  <div class="nav-brand" onclick="showPage('home')">
+    <div class="nav-logo">T</div>
+    <div class="nav-brand-text">Thyra<span>Patch</span></div>
+  </div>
+  <div class="nav-links">
+    <div class="nav-link active" data-page="home" onclick="showPage('home')">Home</div>
+    <div class="nav-link" data-page="dashboard" onclick="showPage('dashboard')">My Health</div>
+    <div class="nav-link" data-page="patch" onclick="showPage('patch')">Our Patch</div>
+    <div class="nav-link" data-page="team" onclick="showPage('team')">Team</div>
+  </div>
+  <div class="nav-pill"><div class="pulse"></div>Patch Active</div>
+</nav>
+
+<!-- ═══ HOME PAGE ════════════════════════════════ -->
+<div id="page-home" class="page active">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <div class="hero-badge">✦ Wearable Biotech for Graves' Disease</div>
+      <h1>Your thyroid health,<br><em>always in your hands.</em></h1>
+      <p class="hero-sub">ThyraPatch is a smart wearable patch that continuously monitors your thyroid antibody levels and automatically delivers the right dose of medication — so you can live your life without constant doctor visits.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="showPage('dashboard')">View Dashboard →</button>
+        <button class="btn-secondary" onclick="showPage('patch')">See the Patch</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><div class="n">24/7</div><div class="l">Monitoring</div></div>
+        <div class="hero-stat"><div class="n">≤15 min</div><div class="l">Response Time</div></div>
+        <div class="hero-stat"><div class="n">7 Days</div><div class="l">Patch Wear Time</div></div>
+        <div class="hero-stat"><div class="n">No Needles</div><div class="l">Painless Use</div></div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-patch-wrap">
+        <div class="hero-glow"></div>
+        <div class="hero-patch">
+          <div class="patch-chip">
+            <div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div>
+            <div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div>
+            <div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div><div class="needle-pin"></div>
+          </div>
+          <div class="patch-signal-badge">📡</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section class="section">
+    <div class="section-label">The Problem</div>
+    <h2>Managing Graves' disease is exhausting.</h2>
+    <div class="section-divider"></div>
+    <p class="section-sub">Patients with Graves' disease face constant hospital visits, medication guesswork, and unpredictable hormone swings. We're here to change that.</p>
+    <div class="problem-grid">
+      <div class="problem-card">
+        <div class="problem-icon">🏥</div>
+        <h4>Frequent Hospital Visits</h4>
+        <p>Blood tests every 3–6 weeks are required to monitor hormone levels — disrupting daily life and increasing healthcare burden.</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">⚖️</div>
+        <h4>Medication Guesswork</h4>
+        <p>Fixed medication schedules can't respond to real-time hormone changes, leading to under- or over-treatment.</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">⏱️</div>
+        <h4>Delayed Feedback</h4>
+        <p>By the time test results come back, your thyroid levels may have already shifted significantly.</p>
+      </div>
+      <div class="problem-card">
+        <div class="problem-icon">💊</div>
+        <h4>Long-Term Side Effects</h4>
+        <p>Radioactive iodine and thyroidectomy often lead to permanent hypothyroidism, requiring lifelong hormone replacement.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <div class="hiw-bg">
+    <div class="hiw-inner">
+      <div class="section-label">How ThyraPatch Works</div>
+      <h2 style="color:#fff">Three simple steps to smarter care.</h2>
+      <div class="section-divider"></div>
+      <p class="section-sub">No lab visits. No guesswork. Just continuous, personalized treatment.</p>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <h4>Wear the Patch</h4>
+          <p>Apply ThyraPatch to your upper arm. Dissolving microneedles painlessly access your interstitial fluid — no blood draws needed.</p>
+          <div class="step-connector">→</div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <h4>Continuous Monitoring</h4>
+          <p>Antibody-functional electrodes detect your TRAb, TSH, T3, and T4 levels in real time, every few minutes, all day long.</p>
+          <div class="step-connector">→</div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <h4>Automatic Treatment</h4>
+          <p>When levels rise, the patch automatically delivers a precise micro-dose of methimazole from its built-in reservoir — no action needed from you.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BENEFITS -->
+  <section class="section">
+    <div class="section-label">Why ThyraPatch</div>
+    <h2>Built for patients, by students who care.</h2>
+    <div class="section-divider"></div>
+    <div class="benefits">
+      <div class="benefit">
+        <div class="benefit-icon">🏠</div>
+        <h4>At-Home Monitoring</h4>
+        <p>No hospital trips for routine checks. Everything happens automatically while you go about your day.</p>
+      </div>
+      <div class="benefit">
+        <div class="benefit-icon">⚡</div>
+        <h4>Real-Time Response</h4>
+        <p>Medication is delivered within minutes of detecting elevated antibody levels — not days.</p>
+      </div>
+      <div class="benefit">
+        <div class="benefit-icon">📱</div>
+        <h4>Mobile App Integration</h4>
+        <p>Track your trends, get replacement reminders, and share reports directly with your doctor.</p>
+      </div>
+      <div class="benefit">
+        <div class="benefit-icon">🔬</div>
+        <h4>Clinically Informed</h4>
+        <p>Built on peer-reviewed biosensor research and validated electrochemical detection methods.</p>
+      </div>
+      <div class="benefit">
+        <div class="benefit-icon">🤝</div>
+        <h4>Care Team Connected</h4>
+        <p>Weekly reports are automatically shared with your physician so they stay informed between visits.</p>
+      </div>
+      <div class="benefit">
+        <div class="benefit-icon">🌿</div>
+        <h4>Minimal Side Effects</h4>
+        <p>Targeted micro-dosing reduces the risk of systemic side effects compared to traditional pill regimens.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>© 2026 <span>ThyraPatch</span> · Dublin High School · Designed to improve lives.</p>
+  </footer>
+</div>
+
+<!-- ═══ DASHBOARD PAGE ══════════════════════════ -->
+<div id="page-dashboard" class="page">
+  <div class="dash-hero">
+    <div class="dash-hero-inner">
+      <div class="dash-hello">
+        <h2>Good morning, Sarah! 👋</h2>
+        <p id="dash-date">Loading date...</p>
+      </div>
+      <div class="connected-badge"><div class="pulse"></div>Patch Connected · Syncing live</div>
+    </div>
+  </div>
+
+  <!-- Overall status -->
+  <div class="status-card">
+    <div class="status-inner">
+      <div class="status-emoji-big">📈</div>
+      <div>
+        <h3>You're making great progress!</h3>
+        <p>Your thyroid antibody levels have dropped <strong>32%</strong> since you started ThyraPatch 3 weeks ago. Your patch delivered 2 automatic doses today and your levels are trending down. Keep it up!</p>
+      </div>
+      <div class="status-tag"><span class="pct">−32%</span>since start</div>
+    </div>
+  </div>
+
+  <!-- Biomarker readings -->
+  <div class="dash-section">
+    <div class="dash-section-title">Your Thyroid Levels — Today</div>
+    <div class="readings-grid">
+
+      <div class="reading-card">
+        <div class="reading-top">
+          <div class="reading-icon-wrap ico-yellow">🎯</div>
+          <div><h4>Thyroid Antibodies (TRAb)</h4><span>The root cause of Graves' disease</span></div>
+        </div>
+        <div><span class="reading-big" id="r-trab">2.1</span><span class="reading-unit">IU/L</span></div>
+        <div class="reading-status rs-warn">↓ Improving · Slightly elevated</div>
+        <div class="spectrum">
+          <div class="spectrum-labels"><span>Normal (&lt;1.75)</span><span>Elevated (&gt;3.5)</span></div>
+          <div class="spectrum-track"><div class="spectrum-marker" id="sm-trab" style="left:55%"></div></div>
+        </div>
+        <div class="reading-explain">These are the antibodies that tell your thyroid to overwork. Your medication is working — they've been declining steadily for 3 weeks.</div>
+      </div>
+
+      <div class="reading-card">
+        <div class="reading-top">
+          <div class="reading-icon-wrap ico-orange">🌡️</div>
+          <div><h4>TSH (Thyroid Stimulator)</h4><span>Signal from your brain to thyroid</span></div>
+        </div>
+        <div><span class="reading-big" id="r-tsh">0.08</span><span class="reading-unit">mIU/L</span></div>
+        <div class="reading-status rs-warn">↑ Recovering · Still suppressed</div>
+        <div class="spectrum">
+          <div class="spectrum-labels"><span>Low (0)</span><span>Normal (0.4–4.0)</span></div>
+          <div class="spectrum-track"><div class="spectrum-marker" id="sm-tsh" style="left:5%"></div></div>
+        </div>
+        <div class="reading-explain">TSH is still low because your thyroid is over-active, but it's slowly recovering. This is expected at this stage of treatment.</div>
+      </div>
+
+      <div class="reading-card">
+        <div class="reading-top">
+          <div class="reading-icon-wrap ico-green">💚</div>
+          <div><h4>Free T3 (Active Thyroid Hormone)</h4><span>Main energy-regulating hormone</span></div>
+        </div>
+        <div><span class="reading-big" id="r-ft3">4.1</span><span class="reading-unit">pg/mL</span></div>
+        <div class="reading-status rs-ok">✓ Within normal range!</div>
+        <div class="spectrum">
+          <div class="spectrum-labels"><span>Low (2.3)</span><span>Normal (2.3–4.2)</span><span>High</span></div>
+          <div class="spectrum-track"><div class="spectrum-marker" id="sm-ft3" style="left:82%"></div></div>
+        </div>
+        <div class="reading-explain">Great news — your Free T3 is now in the normal range! This means your energy, heart rate, and metabolism should be stabilizing.</div>
+      </div>
+
+      <div class="reading-card">
+        <div class="reading-top">
+          <div class="reading-icon-wrap ico-blue">🔵</div>
+          <div><h4>Free T4 (Storage Hormone)</h4><span>Converted to T3 by your body</span></div>
+        </div>
+        <div><span class="reading-big" id="r-ft4">1.9</span><span class="reading-unit">ng/dL</span></div>
+        <div class="reading-status rs-warn">↓ Slightly above normal</div>
+        <div class="spectrum">
+          <div class="spectrum-labels"><span>Low (0.8)</span><span>Normal (0.8–1.8)</span><span>High</span></div>
+          <div class="spectrum-track"><div class="spectrum-marker" id="sm-ft4" style="left:72%"></div></div>
+        </div>
+        <div class="reading-explain">Your Free T4 is just slightly above normal. As your antibodies continue to decrease, this should normalize within the next 1–2 weeks.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trend chart -->
+  <div class="dash-section">
+    <div class="chart-wrap">
+      <div class="chart-header">
+        <div>
+          <h4>Your Antibody Trend — Last 14 Days</h4>
+          <p>The lower this line goes, the better your treatment is working</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:.75rem;color:var(--ok);font-weight:700;">
+          <span style="width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block"></span>
+          Trending down ↓
+        </div>
+      </div>
+      <div class="chart-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--blue)"></div>TRAb (antibodies)</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--teal)"></div>TSH (recovering)</div>
+        <div class="legend-item" style="align-items:center;gap:6px">
+          <div style="width:20px;height:2px;background:var(--ok);border-radius:2px;border-top:1px dashed var(--ok)"></div>
+          Normal threshold
+        </div>
+      </div>
+      <canvas id="dashChart" height="130"></canvas>
+    </div>
+  </div>
+
+  <!-- Patch status -->
+  <div class="dash-section">
+    <div class="dash-section-title">Your Patch Status</div>
+    <div class="patch-status-big">
+      <div class="psc-item">
+        <h5>Days Remaining</h5>
+        <div class="psc-val">3 Days</div>
+        <div class="psc-sub">Replace by March 3rd</div>
+        <div class="prog"><div class="prog-fill pf-yellow" style="width:43%"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);margin-top:4px"><span>Day 4 of 7</span><span>Replace soon</span></div>
+      </div>
+      <div class="psc-item">
+        <h5>Medication Level</h5>
+        <div class="psc-val" style="color:var(--danger)">18% Left</div>
+        <div class="psc-sub">~2–3 doses remaining</div>
+        <div class="prog"><div class="prog-fill pf-red" style="width:18%"></div></div>
+        <div class="replace-alert">⚠️ Order a replacement cartridge soon — running low!</div>
+      </div>
+      <div class="psc-item">
+        <h5>Sensor Accuracy</h5>
+        <div class="psc-val" style="color:var(--ok)">97.2%</div>
+        <div class="psc-sub">Excellent signal quality</div>
+        <div class="prog"><div class="prog-fill pf-green" style="width:97%"></div></div>
+        <div style="margin-top:10px">
+          <div style="font-size:.75rem;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:4px"><span>Battery</span><span style="color:var(--ok);font-weight:700">81%</span></div>
+          <div class="prog"><div class="prog-fill pf-green" style="width:81%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Activity timeline -->
+  <div class="dash-section" style="padding-bottom:60px">
+    <div class="dash-section-title">What Happened Today</div>
+    <div class="chart-wrap">
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot-col"><div class="tl-dot tl-auto"></div><div class="tl-line"></div></div>
+          <div class="tl-content">
+            <h5>💊 Automatic Dose Delivered</h5>
+            <p>Your antibody levels rose slightly above 2.3 IU/L, so your patch automatically released a small 5 mg dose of methimazole. No action needed from you!</p>
+          </div>
+          <div class="tl-time">6:14 AM</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot-col"><div class="tl-dot tl-ok"></div><div class="tl-line"></div></div>
+          <div class="tl-content">
+            <h5>✅ T3 Levels Back to Normal</h5>
+            <p>Your Free T3 returned to the normal range — your energy and heart rate should feel more stable today.</p>
+          </div>
+          <div class="tl-time">8:30 AM</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot-col"><div class="tl-dot tl-warn"></div><div class="tl-line"></div></div>
+          <div class="tl-content">
+            <h5>⚠️ Low Medication Alert</h5>
+            <p>Your medication reservoir dropped below 20%. We recommend ordering a replacement cartridge in the next 24 hours.</p>
+          </div>
+          <div class="tl-time">10:00 AM</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot-col"><div class="tl-dot tl-auto"></div><div class="tl-line"></div></div>
+          <div class="tl-content">
+            <h5>💊 Second Auto-Dose Delivered</h5>
+            <p>Levels rose again to 2.4 IU/L after a small spike — your patch responded and delivered another 5 mg dose.</p>
+          </div>
+          <div class="tl-time">12:02 PM</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot-col"><div class="tl-dot tl-info"></div></div>
+          <div class="tl-content">
+            <h5>📊 Weekly Report Sent to Dr. Patel</h5>
+            <p>Your 7-day summary has been automatically shared with your care team. Your next check-in is scheduled for March 14.</p>
+          </div>
+          <div class="tl-time">3:00 PM</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer><p>© 2026 <span>ThyraPatch</span> · For a life without limits.</p></footer>
+</div>
+
+<!-- ═══ PATCH PAGE ════════════════════════════════ -->
+<div id="page-patch" class="page">
+  <div class="patch-page-inner">
+    <div class="section-label" style="color:var(--teal)">Interactive 3D Model</div>
+    <h2>Meet the ThyraPatch.</h2>
+    <p class="sub">Drag to rotate and explore every component of our wearable microneedle patch.</p>
+    <div class="patch-layout">
+      <div>
+        <div id="patch-canvas"></div>
+        <p class="canvas-hint">🖱 Click and drag to rotate · Scroll to zoom</p>
+      </div>
+      <div class="patch-info-panel">
+        <div class="patch-info-card">
+          <div class="pic-header"><div class="pic-icon">💉</div><h4>Dissolving Microneedle Array</h4></div>
+          <p>Hundreds of microscopic needles (under 1 mm) painlessly penetrate the outer skin layer to access interstitial fluid — the same fluid that carries your thyroid antibodies. The needles dissolve harmlessly within minutes.</p>
+        </div>
+        <div class="patch-info-card">
+          <div class="pic-header"><div class="pic-icon">🔬</div><h4>Antibody Biosensors</h4></div>
+          <p>Electrodes coated with TRAb-binding antibodies detect changes in electrical signal when thyroid antibodies attach — measuring your TRAb level continuously without any blood draw.</p>
+        </div>
+        <div class="patch-info-card">
+          <div class="pic-header"><div class="pic-icon">💊</div><h4>Medication Reservoir</h4></div>
+          <p>A replaceable cartridge holds liquefied methimazole (MMI). A micro-pump releases precise doses in response to real-time biosensor readings. No manual dosing required.</p>
+        </div>
+        <div class="patch-info-card">
+          <div class="pic-header"><div class="pic-icon">📡</div><h4>Wireless Module</h4></div>
+          <p>Low-energy Bluetooth connects to the ThyraPatch app, syncing readings every 15 minutes and sending alerts when levels spike or supplies run low.</p>
+        </div>
+        <div class="patch-info-card">
+          <div class="pic-header"><div class="pic-icon">📋</div><h4>Technical Specifications</h4></div>
+          <div class="spec-grid">
+            <div class="spec-item"><div class="sk">Wear Time</div><div class="sv">7 Days</div></div>
+            <div class="spec-item"><div class="sk">Needle Length</div><div class="sv">&lt; 800 µm</div></div>
+            <div class="spec-item"><div class="sk">Sensing Freq.</div><div class="sv">Every 15 min</div></div>
+            <div class="spec-item"><div class="sk">Response Time</div><div class="sv">&lt; 15 min</div></div>
+            <div class="spec-item"><div class="sk">Battery Life</div><div class="sv">7+ Days</div></div>
+            <div class="spec-item"><div class="sk">Connectivity</div><div class="sv">BLE 5.0</div></div>
+            <div class="spec-item"><div class="sk">Biomarkers</div><div class="sv">TRAb, TSH, T3, T4</div></div>
+            <div class="spec-item"><div class="sk">Accuracy</div><div class="sv">&gt; 95%</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer style="margin-top:40px"><p>© 2026 <span>ThyraPatch</span> · Patent pending technology.</p></footer>
+</div>
+
+<!-- ═══ TEAM PAGE ════════════════════════════════ -->
+<div id="page-team" class="page">
+  <div class="team-hero">
+    <div class="section-label">The People Behind ThyraPatch</div>
+    <h1>Meet Our Team</h1>
+    <p>We're four high school juniors from Dublin, California who believe that better health technology shouldn't wait for graduation.</p>
+    <div class="team-school">🏫 Dublin High School · Class of 2027</div>
+  </div>
+
+  <div class="team-grid">
+
+    <div class="team-card">
+      <div class="tc-top" style="background:linear-gradient(135deg,#0a2040,#1a5f7a)">
+        <div class="tc-avatar" style="background:linear-gradient(135deg,#0bc4a4,#1a8fe3)">KT</div>
+      </div>
+      <div class="tc-body">
+        <h3>Kopal Tare</h3>
+        <div class="tc-role">Co-Founder · Systems & App</div>
+        <div class="tc-desc">Leads the mobile application design and systems integration for ThyraPatch. Passionate about making complex health technology accessible and beautifully simple for everyday patients.</div>
+        <div class="tc-tags">
+          <span class="tc-tag">App Design</span>
+          <span class="tc-tag">Systems Integration</span>
+          <span class="tc-tag">Patient UX</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="team-card">
+      <div class="tc-top" style="background:linear-gradient(135deg,#1a0a40,#5a1a7a)">
+        <div class="tc-avatar" style="background:linear-gradient(135deg,#9b59b6,#6c3483)">MG</div>
+      </div>
+      <div class="tc-body">
+        <h3>Manvi Gadisetti</h3>
+        <div class="tc-role">Co-Founder · Biosensor Design</div>
+        <div class="tc-desc">Specializes in the electrochemical biosensor architecture that enables real-time TRAb detection. Focused on bridging the gap between laboratory science and practical wearable solutions.</div>
+        <div class="tc-tags">
+          <span class="tc-tag">Biosensors</span>
+          <span class="tc-tag">Electrochemistry</span>
+          <span class="tc-tag">Research</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="team-card">
+      <div class="tc-top" style="background:linear-gradient(135deg,#0a2a10,#1a7a3a)">
+        <div class="tc-avatar" style="background:linear-gradient(135deg,#27ae60,#1a7a3a)">SJ</div>
+      </div>
+      <div class="tc-body">
+        <h3>Sanjana Jagtap</h3>
+        <div class="tc-role">Co-Founder · Drug Delivery</div>
+        <div class="tc-desc">Leads the design of the automated drug delivery mechanism and medication reservoir system. Dedicated to ensuring precise, responsive, and safe micro-dosing for Graves' disease patients.</div>
+        <div class="tc-tags">
+          <span class="tc-tag">Drug Delivery</span>
+          <span class="tc-tag">Micro-dosing</span>
+          <span class="tc-tag">Biomedical Eng.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="team-card">
+      <div class="tc-top" style="background:linear-gradient(135deg,#2a1a0a,#7a3a10)">
+        <div class="tc-avatar" style="background:linear-gradient(135deg,#f39c12,#e67e22)">AB</div>
+      </div>
+      <div class="tc-body">
+        <h3>Ananya Borkar</h3>
+        <div class="tc-role">Co-Founder · Clinical Research</div>
+        <div class="tc-desc">Drives the clinical research and literature review that grounds ThyraPatch in evidence-based medicine. Ensures our approach is validated by the latest peer-reviewed science in thyroid disease management.</div>
+        <div class="tc-tags">
+          <span class="tc-tag">Clinical Research</span>
+          <span class="tc-tag">Literature Review</span>
+          <span class="tc-tag">Endocrinology</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div style="max-width:860px;margin:0 auto 60px;padding:0 40px">
+    <div class="about-section">
+      <h2>Our Mission</h2>
+      <p>ThyraPatch was born from a simple question: <em>why do Graves' disease patients have to keep coming back to the hospital when technology could bring monitoring directly to them?</em></p>
+      <p>We are four juniors from Dublin High School who believe that innovation in healthcare shouldn't wait until after graduation. Inspired by the real burden that Graves' disease places on millions of patients — the constant blood draws, the medication adjustments, the unpredictable hormone swings — we set out to design a solution that puts patients back in control.</p>
+      <p>ThyraPatch integrates three fields: <strong>electrochemical biosensing</strong>, <strong>automated drug delivery</strong>, and <strong>patient-centered digital health</strong> — all into a single wearable patch. Our goal is not just to monitor disease, but to actively treat it in real time, reducing the physical and emotional toll of chronic illness management.</p>
+      <p>We believe that the future of medicine is personal, continuous, and in your hands — literally.</p>
+    </div>
+  </div>
+
+  <footer><p>© 2026 <span>ThyraPatch</span> · Dublin High School · Built with purpose.</p></footer>
+</div>
+
+<!-- ═══ JAVASCRIPT ════════════════════════════════ -->
+<script>
+/* ── PAGE NAVIGATION ─────────────────────────── */
+let patchModelInit = false;
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const link = document.querySelector(`[data-page="${id}"]`);
+  if (link) link.classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'patch' && !patchModelInit) { patchModelInit = true; initPatchModel(); }
+  if (id === 'dashboard' && !window.dashChartInit) { window.dashChartInit = true; initDashChart(); }
+}
+
+/* ── DATE ────────────────────────────────────── */
+const now = new Date();
+const dateEl = document.getElementById('dash-date');
+if (dateEl) dateEl.textContent = now.toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric', year:'numeric' });
+
+/* ── LIVE FLUCTUATION ────────────────────────── */
+const base = { trab:2.1, tsh:0.08, ft3:4.1, ft4:1.9 };
+const fRange = { trab:.07, tsh:.005, ft3:.06, ft4:.05 };
+function flicker() {
+  for (const [k, b] of Object.entries(base)) {
+    const r = fRange[k];
+    const v = b + (Math.random()*r*2 - r);
+    const el = document.getElementById('r-' + k);
+    if (el) el.textContent = v.toFixed(k === 'tsh' ? 3 : 1);
+  }
+}
+setInterval(flicker, 9000);
+
+/* ── DASHBOARD CHART ─────────────────────────── */
+function initDashChart() {
+  const labels = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('en-US', { month:'short', day:'numeric' }));
+  }
+  const trab = [4.2,4.0,3.8,3.6,3.4,3.3,3.1,2.9,2.7,2.5,2.4,2.3,2.2,2.1];
+  const tsh  = [0.01,0.01,0.02,0.02,0.03,0.03,0.04,0.05,0.05,0.06,0.07,0.07,0.08,0.08];
+  const ctx = document.getElementById('dashChart').getContext('2d');
+  const gBlue = ctx.createLinearGradient(0,0,0,220);
+  gBlue.addColorStop(0,'rgba(26,143,227,.2)'); gBlue.addColorStop(1,'rgba(26,143,227,0)');
+  new Chart(ctx, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        { label:'TRAb', data:trab, borderColor:'#1a8fe3', backgroundColor:gBlue, fill:true, tension:.45, pointRadius:3, yAxisID:'y' },
+        { label:'TSH',  data:tsh,  borderColor:'#0bc4a4', fill:false, tension:.45, pointRadius:3, borderDash:[5,4], yAxisID:'y1' }
+      ]
+    },
+    options:{
+      responsive:true,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>c.datasetIndex===0?` TRAb: ${c.parsed.y} IU/L`:` TSH: ${c.parsed.y} mIU/L`}}
+      },
+      scales:{
+        x:{ grid:{color:'#edf2f7'}, ticks:{font:{size:10},color:'#6b8299',maxRotation:0,maxTicksLimit:7} },
+        y:{ position:'left', grid:{color:'#edf2f7'}, ticks:{font:{size:10},color:'#1a8fe3'}, title:{display:true,text:'TRAb (IU/L)',color:'#1a8fe3',font:{size:9}} },
+        y1:{ position:'right', grid:{drawOnChartArea:false}, ticks:{font:{size:10},color:'#0bc4a4'}, title:{display:true,text:'TSH (mIU/L)',color:'#0bc4a4',font:{size:9}} }
+      }
+    },
+    plugins:[{
+      id:'threshold',
+      afterDraw(chart) {
+        const {ctx,chartArea:{left,right},scales:{y}} = chart;
+        const yPx = y.getPixelForValue(1.75);
+        ctx.save(); ctx.setLineDash([4,4]); ctx.strokeStyle='#22c55e'; ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.moveTo(left,yPx); ctx.lineTo(right,yPx); ctx.stroke();
+        ctx.fillStyle='#22c55e'; ctx.font='9px Segoe UI, sans-serif';
+        ctx.fillText('Normal threshold',left+6,yPx-5); ctx.restore();
+      }
+    }]
+  });
+}
+
+/* ── THREE.JS PATCH MODEL ────────────────────── */
+function initPatchModel() {
+  const container = document.getElementById('patch-canvas');
+  const W = container.clientWidth, H = container.clientHeight;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, W/H, 0.1, 100);
+  camera.position.set(0, 2.2, 7);
+  camera.lookAt(0,0,0);
+  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setSize(W, H);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.shadowMap.enabled = true;
+  container.appendChild(renderer.domElement);
+
+  // Lights
+  scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+  const dir = new THREE.DirectionalLight(0x88ccff, 1.4);
+  dir.position.set(4,6,5); dir.castShadow = true; scene.add(dir);
+  const pt1 = new THREE.PointLight(0x0bc4a4, 1.5, 20); pt1.position.set(-4,3,2); scene.add(pt1);
+  const pt2 = new THREE.PointLight(0x1a8fe3, 1.0, 15); pt2.position.set(4,1,-2); scene.add(pt2);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  // PATCH BASE
+  const patchGeo = new THREE.BoxGeometry(5, 0.22, 3, 1, 1, 1);
+  const patchMat = new THREE.MeshPhongMaterial({ color:0xd6eaf8, transparent:true, opacity:0.88, shininess:60 });
+  const patchMesh = new THREE.Mesh(patchGeo, patchMat);
+  patchMesh.castShadow = true; group.add(patchMesh);
+
+  // EDGE ROUNDING ILLUSION (thin strips on edges)
+  const edgeMat = new THREE.MeshPhongMaterial({ color:0xaed6f1, transparent:true, opacity:0.5 });
+  [[5.02,0.22,0.12,0,0,1.44],[5.02,0.22,0.12,0,0,-1.44],[0.12,0.22,3,2.44,0,0],[0.12,0.22,3,-2.44,0,0]].forEach(([w,h,d,x,y,z])=>{
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), edgeMat);
+    m.position.set(x,y,z); group.add(m);
+  });
+
+  // MICRONEEDLE ARRAY (bottom face)
+  const nMat = new THREE.MeshPhongMaterial({ color:0x5dade2, shininess:120 });
+  for (let i=0; i<7; i++) for (let j=0; j<5; j++) {
+    const nGeo = new THREE.CylinderGeometry(0.025, 0.006, 0.35, 6);
+    const n = new THREE.Mesh(nGeo, nMat);
+    n.position.set(-2.1 + i*0.7, -0.28, -1.2 + j*0.6); group.add(n);
+  }
+
+  // ELECTRONICS MODULE (top left)
+  const elMat = new THREE.MeshPhongMaterial({ color:0x0d2b45, shininess:40 });
+  const elMesh = new THREE.Mesh(new THREE.BoxGeometry(1.8,0.22,1.1), elMat);
+  elMesh.position.set(-1.2, 0.22, 0); group.add(elMesh);
+
+  // Circuit board traces on electronics
+  const traceMat = new THREE.LineBasicMaterial({ color:0x0bc4a4 });
+  [ [[-1.8,0.34,0],[-0.7,0.34,0],[-0.7,0.34,0.4],[0,0.34,0.4]],
+    [[-1.8,0.34,-0.3],[-0.7,0.34,-0.3]],
+    [[-0.5,0.34,0],[-0.5,0.34,-0.4],[0.8,0.34,-0.4]]
+  ].forEach(pts => {
+    const geo = new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p)));
+    group.add(new THREE.Line(geo, traceMat));
+  });
+
+  // SENSOR DOME
+  const domeMat = new THREE.MeshPhongMaterial({ color:0x0bc4a4, transparent:true, opacity:0.78, shininess:180 });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.22,20,20,0,Math.PI*2,0,Math.PI/2), domeMat);
+  dome.position.set(-1.2,0.33,0); group.add(dome);
+
+  // SMALL CHIPS on electronics
+  [[-.4,.34,.25],[-.4,.34,-.25],[-.9,.34,.25],[-.9,.34,-.25]].forEach(pos=>{
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.18,0.06,0.13),
+      new THREE.MeshPhongMaterial({color:0x2e4057,shininess:60}));
+    c.position.set(...pos); group.add(c);
+  });
+
+  // MEDICATION RESERVOIR (top right — translucent blue box)
+  const resMat = new THREE.MeshPhongMaterial({ color:0x1a8fe3, transparent:true, opacity:0.55, shininess:200 });
+  const resMesh = new THREE.Mesh(new THREE.BoxGeometry(1.5,0.32,1.4), resMat);
+  resMesh.position.set(1.6,0.27,0); group.add(resMesh);
+
+  // Fluid fill inside reservoir
+  const fluidMat = new THREE.MeshPhongMaterial({ color:0x5dade2, transparent:true, opacity:0.35, shininess:300 });
+  const fluid = new THREE.Mesh(new THREE.BoxGeometry(1.3,0.06,1.2), fluidMat);
+  fluid.position.set(1.6,0.15,0); group.add(fluid);
+
+  // Reservoir outline edges
+  const edgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.5,0.32,1.4));
+  const edgeLine = new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({color:0x85c1e9,transparent:true,opacity:0.6}));
+  edgeLine.position.set(1.6,0.27,0); group.add(edgeLine);
+
+  // WIRELESS SYMBOL (rings)
+  for (let i=1;i<=3;i++) {
+    const rMat = new THREE.MeshBasicMaterial({color:0x0bc4a4,side:THREE.DoubleSide,transparent:true,opacity:0.5/i});
+    const ring = new THREE.Mesh(new THREE.RingGeometry(i*.14,i*.14+.03,32),rMat);
+    ring.rotation.x = Math.PI/2; ring.position.set(2.1,0.35,1.1); group.add(ring);
+  }
+
+  // Tiny LED dot
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.05,8,8),
+    new THREE.MeshBasicMaterial({color:0x00ff88}));
+  led.position.set(-0.4,0.38,-0.4); group.add(led);
+
+  // Initial rotation
+  group.rotation.x = 0.28; group.rotation.y = 0.6;
+
+  // Mouse / touch interaction
+  let dragging=false, prevX=0, prevY=0, velY=0, autoSpin=true;
+  const el = renderer.domElement;
+  el.addEventListener('mousedown', e=>{dragging=true;autoSpin=false;prevX=e.clientX;prevY=e.clientY});
+  window.addEventListener('mouseup',  ()=>{dragging=false;setTimeout(()=>autoSpin=true,3000)});
+  el.addEventListener('mousemove', e=>{
+    if(!dragging) return;
+    group.rotation.y += (e.clientX-prevX)*0.01;
+    group.rotation.x += (e.clientY-prevY)*0.008;
+    velY = (e.clientX-prevX)*0.01;
+    prevX=e.clientX; prevY=e.clientY;
+  });
+  el.addEventListener('touchstart', e=>{dragging=true;autoSpin=false;prevX=e.touches[0].clientX;prevY=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',   ()=>{dragging=false;setTimeout(()=>autoSpin=true,3000)});
+  el.addEventListener('touchmove',  e=>{
+    if(!dragging) return;
+    group.rotation.y += (e.touches[0].clientX-prevX)*0.01;
+    prevX=e.touches[0].clientX;
+  },{passive:true});
+
+  // Scroll to zoom
+  el.addEventListener('wheel', e=>{
+    camera.position.z = Math.max(3, Math.min(12, camera.position.z + e.deltaY*0.01));
+  },{passive:true});
+
+  // LED blink
+  let ledOn=true, t=0;
+  setInterval(()=>{ ledOn=!ledOn; led.material.color.setHex(ledOn?0x00ff88:0x004422); },800);
+
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.008;
+    group.position.y = Math.sin(t)*0.08;
+    if (autoSpin) { group.rotation.y += 0.004; velY *= 0.95; }
+    else { group.rotation.y += velY; velY *= 0.92; }
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    const W=container.clientWidth, H=container.clientHeight;
+    camera.aspect=W/H; camera.updateProjectionMatrix(); renderer.setSize(W,H);
+  });
+}
+</script>
+</body>
+</html>
